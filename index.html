@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragons' Den Session Timer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Inter:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+        .digital-font {
+            font-family: 'Orbitron', sans-serif;
+            text-shadow: 0 0 20px rgba(220, 38, 38, 0.7);
+        }
+        .industrial-bg {
+            background-image: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.9)), 
+                              url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+        }
+        .tension-bar {
+            transition: width 1s linear;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+        .pitch-mode {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body class="industrial-bg h-screen flex flex-col items-center justify-center p-4">
+
+    <!-- Header Section -->
+    <div class="text-center mb-8">
+        <h1 class="text-4xl md:text-6xl font-black uppercase tracking-tighter mb-2 italic">
+            <span class="text-slate-500">The</span> <span class="text-red-600">Dragons'</span> Den
+        </h1>
+        <p class="text-slate-400 tracking-widest uppercase text-sm font-bold">Session Begins In...</p>
+    </div>
+
+    <!-- Main Timer Container -->
+    <div class="relative group">
+        <!-- Glow Effect -->
+        <div class="absolute -inset-1 bg-gradient-to-r from-red-600 to-amber-600 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
+        
+        <div class="relative bg-slate-900 border border-slate-700 p-8 md:p-16 rounded-2xl shadow-2xl flex flex-col items-center">
+            <!-- Digital Display -->
+            <div id="timerDisplay" class="digital-font text-8xl md:text-[12rem] font-bold text-red-600 leading-none mb-4">
+                03:00
+            </div>
+
+            <!-- Tension Meter -->
+            <div class="w-full bg-slate-800 h-4 rounded-full overflow-hidden mb-8 border border-slate-700">
+                <div id="progressBar" class="tension-bar h-full bg-gradient-to-r from-red-600 to-amber-500" style="width: 100%;"></div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex gap-4">
+                <button id="startBtn" class="bg-red-600 hover:bg-red-700 text-white font-black px-8 py-3 rounded-lg uppercase tracking-wider transition-all active:scale-95">
+                    Start Countdown
+                </button>
+                <button id="resetBtn" class="border border-slate-600 hover:bg-slate-800 text-slate-300 font-bold px-6 py-3 rounded-lg uppercase tracking-wider transition-all">
+                    Reset
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity Indicator -->
+    <div id="statusText" class="mt-12 text-slate-500 font-bold uppercase tracking-widest animate-pulse">
+        Waiting for Pitchers...
+    </div>
+
+    <!-- Footer Stats -->
+    <div class="absolute bottom-8 w-full px-8 flex justify-between text-[10px] text-slate-600 uppercase font-bold tracking-[0.2em]">
+        <div>Adobe Express Education</div>
+        <div id="tensionLabel">Tension Level: Low</div>
+        <div>Pitch-Perfect Session</div>
+    </div>
+
+    <script>
+        let timeLeft = 180; // 3 minutes in seconds
+        let timerId = null;
+        let isRunning = false;
+
+        const display = document.getElementById('timerDisplay');
+        const progress = document.getElementById('progressBar');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const statusText = document.getElementById('statusText');
+        const tensionLabel = document.getElementById('tensionLabel');
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            display.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Progress bar
+            const percent = (timeLeft / 180) * 100;
+            progress.style.width = `${percent}%`;
+
+            // Tension effects
+            if (timeLeft <= 30) {
+                display.classList.add('pitch-mode');
+                display.style.color = '#ef4444';
+                tensionLabel.textContent = "Tension Level: EXTREME";
+                statusText.textContent = "Entering the Den...";
+                statusText.style.color = "#ef4444";
+            } else if (timeLeft <= 60) {
+                tensionLabel.textContent = "Tension Level: HIGH";
+                statusText.textContent = "Prepare your assets...";
+                statusText.style.color = "#f59e0b";
+            } else {
+                display.classList.remove('pitch-mode');
+                display.style.color = '#dc2626';
+                tensionLabel.textContent = "Tension Level: STABLE";
+                statusText.style.color = "";
+            }
+        }
+
+        function startTimer() {
+            if (isRunning) {
+                clearInterval(timerId);
+                startBtn.textContent = 'Resume Pitch';
+                statusText.textContent = 'Pitch Paused';
+                isRunning = false;
+            } else {
+                isRunning = true;
+                startBtn.textContent = 'Pause Pitch';
+                statusText.textContent = 'The Dragons are listening...';
+                timerId = setInterval(() => {
+                    timeLeft--;
+                    updateDisplay();
+                    if (timeLeft <= 0) {
+                        clearInterval(timerId);
+                        display.textContent = "00:00";
+                        statusText.textContent = "TIME IS UP! START YOUR PITCH!";
+                        statusText.classList.add('pitch-mode');
+                        startBtn.style.display = 'none';
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerId);
+            timeLeft = 180;
+            isRunning = false;
+            startBtn.style.display = 'block';
+            startBtn.textContent = 'Start Countdown';
+            statusText.textContent = 'Waiting for Pitchers...';
+            updateDisplay();
+        }
+
+        startBtn.addEventListener('click', startTimer);
+        resetBtn.addEventListener('click', resetTimer);
+
+        // Initial update
+        updateDisplay();
+    </script>
+</body>
+</html>
